@@ -1,0 +1,13 @@
+apache-airflow>=3.1
+pandas>=2.2,<3.1
+numpy
+scikit-learn
+dvc>=3
+pandera
+pytest
+mlflow
+fastapi
+uvicorn
+httpx
+evidently>=0.7
+joblib
