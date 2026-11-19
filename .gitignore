@@ -3,3 +3,6 @@ __pycache__/
 mlruns/
 mlflow.db
 airflow/
+data/staging/
+__pycache__/
+.pytest_cache/
