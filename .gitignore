@@ -7,3 +7,6 @@ data/staging/
 __pycache__/
 .pytest_cache/
 env.sh
+mlflow.db
+mlruns/
+model/
