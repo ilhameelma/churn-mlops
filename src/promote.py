@@ -1,6 +1,9 @@
 import joblib, mlflow, mlflow.sklearn
 from mlflow import MlflowClient
 from src.train import TRACKING_URI, MODELE, ROOT
+import json
+from pathlib import Path
+from mlflow import MlflowClient
 
 def promouvoir_meilleur():
     mlflow.set_tracking_uri(TRACKING_URI)
@@ -17,6 +20,8 @@ def exporter_champion():
     modele = mlflow.sklearn.load_model(f"models:/{MODELE}@champion")
     (ROOT / "model").mkdir(exist_ok=True)
     joblib.dump(modele, ROOT / "model/model.joblib")
+    v = MlflowClient().get_model_version_by_alias("churn-model", "champion").version
+    Path("model/meta.json").write_text(json.dumps({"version": str(v)}))
     return str(ROOT / "model/model.joblib")
 
 if __name__ == "__main__":
