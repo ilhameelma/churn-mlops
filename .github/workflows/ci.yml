@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  modele-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Régénérer les données brutes
+        run: python -m src.generate_data --n 7000 --seed 42
+
+      - name: Nettoyage (contrat Pandera)
+        run: python -m src.pipeline
+
+      - name: Entraînement
+        run: |
+          python -m src.train --model logreg --C 1.0
+          python -m src.train --model rf --n_estimators 200 --max_depth 6
+
+      - name: Promotion et export du champion
+        run: python -m src.promote
+
+      - name: Tests (données et API)
+        run: python -m pytest -q
+
+      - name: Construire l'image Docker
+        run: docker build -t churn-api:ci .
+
+      - name: Tester l'image
+        run: |
+          docker run -d --name api -p 8000:8000 churn-api:ci
+          for i in $(seq 1 30); do curl -sf http://localhost:8000/health && break || sleep 2; done
+          curl -sf http://localhost:8000/health
+          curl -sf -X POST http://localhost:8000/predict -H "Content-Type: application/json" \
+            -d '{"anciennete_mois":2,"contrat":"Mensuel","forfait":"Prepaye","region":"Nord","charges_mensuelles":90,"data_go_mois":5,"nb_appels_service_client":5}'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/predict \
+            -H "Content-Type: application/json" \
+            -d '{"anciennete_mois":2,"contrat":"Trimestriel","forfait":"Prepaye","region":"Nord","charges_mensuelles":90,"data_go_mois":5,"nb_appels_service_client":5}')
+          test "$code" = "422"
+
+      - name: Logs du conteneur (en cas d'échec)
+        if: failure()
+        run: docker logs api || true
+
+  dags-airflow:
+    runs-on: ubuntu-latest
+    env:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Installer les dépendances (Airflow inclus)
+        run: pip install -r requirements.txt
+
+      - name: Charger les DAGs
+        run: python ci/check_dags.py
