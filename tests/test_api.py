@@ -34,3 +34,25 @@ def test_contrat_inconnu_422():
     with TestClient(app) as c:
         r = c.post("/predict", json={**CLIENT_OK, "contrat": "Trimestriel"})
         assert r.status_code == 422
+
+def test_predict_batch_coherent_avec_predict():
+    lot = [CLIENT_OK, {**CLIENT_OK, "contrat": "Biennal", "anciennete_mois": 60}]
+    with TestClient(app) as c:
+        r = c.post("/predict_batch", json=lot)
+        assert r.status_code == 200
+        corps = r.json()
+        assert len(corps) == 2
+        assert all(0.0 <= p["probabilite"] <= 1.0 for p in corps)
+        seul = c.post("/predict", json=CLIENT_OK).json()["probabilite"]
+        assert abs(corps[0]["probabilite"] - seul) < 1e-9
+
+
+def test_predict_batch_vide_422():
+    with TestClient(app) as c:
+        assert c.post("/predict_batch", json=[]).status_code == 422
+
+
+def test_predict_batch_element_invalide_422():
+    with TestClient(app) as c:
+        lot = [CLIENT_OK, {**CLIENT_OK, "contrat": "Trimestriel"}]
+        assert c.post("/predict_batch", json=lot).status_code == 422
