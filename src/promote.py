@@ -21,7 +21,7 @@ def exporter_champion():
     (ROOT / "model").mkdir(exist_ok=True)
     joblib.dump(modele, ROOT / "model/model.joblib")
     v = MlflowClient().get_model_version_by_alias("churn-model", "champion").version
-    Path("model/meta.json").write_text(json.dumps({"version": str(v)}))
+    (ROOT / "model/meta.json").write_text(json.dumps({"version": str(v)}))
     return str(ROOT / "model/model.joblib")
 
 if __name__ == "__main__":

@@ -10,3 +10,6 @@ env.sh
 mlflow.db
 mlruns/
 model/
+
+data/monitoring/
+reports/

@@ -8,7 +8,7 @@ try:
 except ImportError:
     from airflow.models.dagbag import DagBag
 
-ATTENDUS = {"dataops_preparation", "mlops_entrainement"}
+ATTENDUS = {"dataops_preparation", "mlops_entrainement", "mlops_surveillance"}
 
 bag = DagBag(dag_folder="dags")
 
